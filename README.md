@@ -246,18 +246,7 @@ pytest
 
 ---
 
-## 📸 Screenshots (Add Here)
 
-* Dashboard overview
-* Category distribution chart
-* Monthly trend visualization
-* Budget tracking
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome. Feel free to fork and improve.
 
 ---
 
