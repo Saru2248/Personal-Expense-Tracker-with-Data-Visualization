@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Expense Tracker</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2>💰 Tracker.ai</h2>
+        <ul id="sidebarMenu">
+            <li class="active" data-view="dashboard">📊 Dashboard</li>
+            <li data-view="add">➕ Add Data</li>
+            <li data-view="budgets">💳 Budgets</li>
+            <li data-view="reports">📈 Reports</li>
+            <li data-view="settings">⚙️ Settings</li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <header>
+            <h1>Financial Overview</h1>
+            <p>Welcome back! Here's your automated financial summary.</p>
+        </header>
+
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="view-section active">
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <h3>Total Income</h3>
+                    <h2 id="kpi-income">₹0.00</h2>
+                </div>
+                <div class="kpi-card">
+                    <h3>Total Expense</h3>
+                    <h2 id="kpi-expense">₹0.00</h2>
+                </div>
+                <div class="kpi-card savings-card">
+                    <h3>Net Savings</h3>
+                    <h2 id="kpi-savings">₹0.00</h2>
+                </div>
+                <div class="kpi-card rate-card">
+                    <h3>Savings Rate</h3>
+                    <h2 id="kpi-rate">0%</h2>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="charts-grid">
+                <div class="chart-container line-chart">
+                    <h3>Monthly Trends (Income vs Expense)</h3>
+                    <canvas id="trendChart"></canvas>
+                </div>
+                <div class="chart-container donut-chart">
+                    <h3>Expense Split by Category</h3>
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="transactions-section">
+                <h3>Recent Transactions</h3>
+                <div class="table-container">
+                    <table id="transactionsTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Account</th>
+                                <th>Amount (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Data View -->
+        <div id="view-add" class="view-section" style="display: none;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+                
+                <div class="chart-container">
+                    <h3 style="margin-bottom: 1rem;">Upload CSV Data</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.9rem;">Upload your bank or credit card statements to auto-categorize bulk expenses.</p>
+                    <div class="upload-section" style="border: 1px dashed var(--border-color); padding: 2rem; border-radius: 12px; text-align: center;">
+                        <input type="file" id="csvFileInput" accept=".csv" style="margin-bottom: 1rem; width: 100%;">
+                        <button onclick="uploadData()" style="padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none; border-radius: 8px; cursor: pointer; width: 100%;">Upload CSV</button>
+                        <p id="uploadStatus" style="margin-top: 1rem;"></p>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 style="margin-bottom: 1rem;">Quick Add Expense</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.9rem;">Manually log a daily expense for real-time tracking.</p>
+                    <form id="quickAddForm" onsubmit="addTransaction(event)">
+                        <input type="date" id="txnDate" required style="width:100%; margin-bottom:1rem; padding:0.75rem; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-dark); color:var(--text-primary);">
+                        <input type="text" id="txnDesc" placeholder="Description (e.g. Uber ride)" required style="width:100%; margin-bottom:1rem; padding:0.75rem; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-dark); color:var(--text-primary);">
+                        <input type="number" id="txnAmount" placeholder="Amount (₹)" required min="1" step="0.01" style="width:100%; margin-bottom:1rem; padding:0.75rem; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-dark); color:var(--text-primary);">
+                        <select id="txnAccount" style="width:100%; margin-bottom:1.5rem; padding:0.75rem; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-dark); color:var(--text-primary);">
+                            <option value="Cash">Cash</option>
+                            <option value="HDFC Bank">HDFC Bank</option>
+                            <option value="SBI Bank">SBI Bank</option>
+                            <option value="Credit Card">Credit Card</option>
+                        </select>
+                        <button type="submit" style="width:100%; padding:0.75rem; background:linear-gradient(135deg, #10b981, #059669); color:white; border:none; border-radius:8px; cursor:pointer; font-weight:600;">+ Add Expense</button>
+                    </form>
+                    <p id="addStatus" style="font-size:0.85rem; margin-top:0.5rem; text-align: center;"></p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Budgets View -->
+        <div id="view-budgets" class="view-section" style="display: none;">
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+                
+                <div class="chart-container">
+                    <h3 style="margin-bottom: 1rem;">Set Monthly Budget</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.9rem;">Set spending limits for different categories to trigger alerts.</p>
+                    <form id="budgetForm" onsubmit="setBudget(event)">
+                        <select id="budgetCategory" required style="width:100%; margin-bottom:1rem; padding:0.75rem; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-dark); color:var(--text-primary);">
+                            <option value="Food & Dining">Food & Dining</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Health">Health</option>
+                            <option value="Rent">Rent</option>
+                        </select>
+                        <input type="number" id="budgetAmount" placeholder="Budget Amount (₹)" required min="1" step="0.01" style="width:100%; margin-bottom:1.5rem; padding:0.75rem; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-dark); color:var(--text-primary);">
+                        <button type="submit" style="width:100%; padding:0.75rem; background:linear-gradient(135deg, #3b82f6, #2563eb); color:white; border:none; border-radius:8px; cursor:pointer; font-weight:600;">Save Budget</button>
+                    </form>
+                    <p id="budgetStatus" style="font-size:0.85rem; margin-top:1rem; text-align: center;"></p>
+                </div>
+
+                <div class="transactions-section">
+                    <h3>Budget Status</h3>
+                    <div class="table-container">
+                        <table id="budgetTable">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Budget (₹)</th>
+                                    <th>Actual Spend (₹)</th>
+                                    <th>Remaining (₹)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Reports View -->
+        <div id="view-reports" class="view-section" style="display: none;">
+            <div class="chart-container">
+                <h3 style="margin-bottom: 1rem;">Export Reports</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Generate detailed multi-sheet Excel reports of your finances including raw data, KPIs, and summaries.</p>
+                <button onclick="downloadReport()" style="padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">📥 Download Excel Report</button>
+            </div>
+        </div>
+
+        <!-- Settings View -->
+        <div id="view-settings" class="view-section" style="display: none;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+                
+                <div class="chart-container">
+                    <h3 style="margin-bottom: 1rem;">Preferences</h3>
+                    
+                    <div style="margin-bottom: 1.5rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Application Theme</label>
+                        <select id="themeSelect" onchange="changeTheme()" style="width:100%; padding:0.75rem; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-dark); color:var(--text-primary);">
+                            <option value="dark">🌙 Dark Mode</option>
+                            <option value="light">☀️ Light Mode</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-bottom: 1.5rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Default Currency</label>
+                        <select id="currencySelect" onchange="changeCurrency()" style="width:100%; padding:0.75rem; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-dark); color:var(--text-primary);">
+                            <option value="INR">₹ Indian Rupee (INR)</option>
+                            <option value="USD">$ US Dollar (USD)</option>
+                            <option value="EUR">€ Euro (EUR)</option>
+                            <option value="GBP">£ British Pound (GBP)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="chart-container" style="border-color: rgba(239, 68, 68, 0.3);">
+                    <h3 style="margin-bottom: 1rem; color: var(--accent-red);">Danger Zone</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.9rem;">Permanently delete all your transaction data, budgets, and clear the database. This action cannot be undone.</p>
+                    <button onclick="resetData()" style="padding: 0.75rem 1.5rem; background: rgba(239, 68, 68, 0.1); color: var(--accent-red); border: 1px solid var(--accent-red); border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; transition: all 0.2s;">⚠️ Clear All Data</button>
+                    <p id="resetStatus" style="font-size:0.85rem; margin-top:1rem; text-align: center; color: var(--accent-green);"></p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
